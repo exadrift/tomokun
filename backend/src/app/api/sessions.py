@@ -47,6 +47,7 @@ async def create_offer(
     session_id: str,
     request: SmallWebRTCRequest,
 ):
+    print("create offer ---------------------------------------------------------")
     session = await session_manager.get(session_id)
 
     if session is None or session.status != "created":
@@ -63,6 +64,7 @@ async def create_offer(
             return
 
         try:
+            print("building pipeline----------------------------------------", flush=True)
             transport, worker, runner = await build_pipeline(
                 connection,
                 session.scenario,

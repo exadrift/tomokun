@@ -2,7 +2,8 @@
 import logging
 
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import LLMRunFrame
+from pipecat.frames.frames import LLMRunFrame, TranscriptionFrame
+from pipecat.processors.frame_processor import FrameProcessor
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import WorkerRunner
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -22,6 +23,19 @@ from app.config import settings
 from app.scenarios.registry import Scenario
 
 logger = logging.getLogger(__name__)
+
+
+class TranscriptionLogger(FrameProcessor):
+    """A processor that logs transcribed text as soon as it's available."""
+
+    async def process_frame(self, frame, direction):
+        await super().process_frame(frame, direction)
+
+        if isinstance(frame, TranscriptionFrame):
+            print(f'-------{frame.text}')
+
+        await self.push_frame(frame, direction)
+
 
 
 async def build_pipeline(
@@ -62,6 +76,10 @@ async def build_pipeline(
             # voice=settings.tts_voice,
         ),
     )
+    print("----------------------------------------------------------------------------")
+    print(f"STT: using {settings.effective_stt_base_url}")
+    print(f"TTS: using {settings.effective_tts_base_url}")
+    print(f"LLM: using {settings.effective_llm_base_url}")
 
     context = LLMContext()
 
@@ -74,14 +92,18 @@ async def build_pipeline(
         )
     )
 
+    # Create transcription logger for logging user speech as soon as it's transcribed
+    transcription_logger = TranscriptionLogger()
+
     pipeline = Pipeline([
         transport.input(),
         stt,
+        transcription_logger,
         user_aggregator,
         llm,
+        assistant_aggregator,
         tts,
         transport.output(),
-        assistant_aggregator,
     ])
 
     worker = PipelineWorker(
