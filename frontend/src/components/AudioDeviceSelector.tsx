@@ -1,4 +1,23 @@
 
+/**
+ * Tomokun Frontend - Audio Device Selector Component
+ *
+ * A component for selecting microphone and speaker devices.
+ * Uses the browser's MediaDevice API to enumerate available devices.
+ *
+ * @example
+ * ```tsx
+ * <AudioDeviceSelector
+ *   microphones={microphones}
+ *   speakers={speakers}
+ *   microphoneId={selectedMicId}
+ *   speakerId={selectedSpeakerId}
+ *   onMicrophoneChange={handleMicChange}
+ *   onSpeakerChange={handleSpeakerChange}
+ * />
+ * ```
+ */
+
 import type { AudioDevice } from "../types";
 
 interface Props {

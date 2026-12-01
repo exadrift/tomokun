@@ -1,3 +1,16 @@
+"""
+Tomokun Backend - Sessions API
+
+This module provides REST API endpoints for managing conversation sessions.
+Sessions represent active WebRTC connections for real-time audio conversations.
+
+Endpoints:
+    POST /api/sessions - Create a new conversation session
+    POST /api/sessions/{session_id}/offer - Handle WebRTC offer negotiation
+    PATCH /api/sessions/{session_id}/offer - Handle WebRTC renegotiation
+    GET /api/sessions/{session_id} - Get session status
+    DELETE /api/sessions/{session_id} - Terminate a session
+"""
 
 import asyncio
 import logging
@@ -26,6 +39,18 @@ webrtc_handler = SmallWebRTCRequestHandler()
 
 @router.post("", response_model=CreateSessionResponse)
 async def create_session(request: CreateSessionRequest):
+    """
+    Create a new conversation session.
+    
+    Args:
+        request: Contains the scenario_id to configure the conversation
+        
+    Returns:
+        CreateSessionResponse: Session ID and offer URL for WebRTC connection
+        
+    Raises:
+        HTTPException: 404 if the scenario is not found
+    """
     scenario = get_scenario(request.scenario_id)
 
     if scenario is None:
@@ -47,6 +72,25 @@ async def create_offer(
     session_id: str,
     request: SmallWebRTCRequest,
 ):
+    """
+    Handle WebRTC offer negotiation for a session.
+    
+    This endpoint:
+    1. Creates the Pipecat pipeline (STT, LLM, TTS)
+    2. Sets up the SmallWebRTC transport
+    3. Configures the worker runner
+    4. Handles client disconnect cleanup
+    
+    Args:
+        session_id: The session identifier
+        request: WebRTC offer request with SDP
+        
+    Returns:
+        dict: WebRTC answer with SDP
+        
+    Raises:
+        HTTPException: 404 if session is not found or not in created state
+    """
     print("create offer ---------------------------------------------------------")
     session = await session_manager.get(session_id)
 
@@ -57,6 +101,12 @@ async def create_offer(
         )
 
     async def on_connection(connection):
+        """
+        Callback executed when WebRTC connection is established.
+        
+        Args:
+            connection: The SmallWebRTCConnection instance
+        """
         session = await session_manager.get(session_id)
 
         if session is None:
@@ -118,6 +168,19 @@ async def patch_offer(
     session_id: str,
     request: SmallWebRTCPatchRequest,
 ):
+    """
+    Handle WebRTC offer renegotiation (e.g., for ICE candidate updates).
+    
+    Args:
+        session_id: The session identifier
+        request: WebRTC patch request with updated SDP
+        
+    Returns:
+        dict: Status confirmation
+        
+    Raises:
+        HTTPException: 404 if session is not found or not active
+    """
     session = await session_manager.get(session_id)
 
     if session is None or session.status != "active":
@@ -133,6 +196,18 @@ async def patch_offer(
 
 @router.get("/{session_id}")
 async def get_session(session_id: str):
+    """
+    Retrieve the status of a session.
+    
+    Args:
+        session_id: The session identifier
+        
+    Returns:
+        dict: Session details including scenario_id and current status
+        
+    Raises:
+        HTTPException: 404 if the session is not found
+    """
     session = await session_manager.get(session_id)
 
     if session is None:
@@ -150,6 +225,18 @@ async def get_session(session_id: str):
 
 @router.delete("/{session_id}")
 async def delete_session(session_id: str):
+    """
+    Terminate and clean up a session.
+    
+    Args:
+        session_id: The session identifier
+        
+    Returns:
+        dict: Status confirmation indicating session was closed
+        
+    Raises:
+        HTTPException: 404 if the session is not found
+    """
     session = await session_manager.get(session_id)
 
     if session is None:

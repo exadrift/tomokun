@@ -1,3 +1,50 @@
+"""
+Tomokun Backend - Pipeline Builder
+
+This module constructs the audio processing pipeline for conversation sessions.
+The pipeline chains together multiple Pipecat components for real-time
+speech-to-text, LLM processing, and text-to-speech.
+
+Pipeline Flow:
+    ┌───────────────┐
+    │  Transport    │  WebRTC audio input/output
+    │   (Input)     │
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │     STT       │  Speech-to-Text (Whisper)
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │  Transcription│  Log user speech
+    │    Logger     │
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │   User        │  Aggregate user speech
+    │   Aggregator  │
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │     LLM       │  Chat completion
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │ Assistant     │  Aggregate AI responses
+    │   Aggregator  │
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │     TTS       │  Text-to-Speech
+    └──────┬────────┘
+           │
+    ┌──────▼────────┐
+    │  Transport    │  WebRTC audio output
+    │   (Output)    │
+    └───────────────┘
+
+The pipeline is built per-session and managed by a WorkerRunner.
+"""
 
 import logging
 
@@ -11,6 +58,7 @@ from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
+    UserTurnStrategies,
 )
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.openai.stt import OpenAISTTService
@@ -26,9 +74,22 @@ logger = logging.getLogger(__name__)
 
 
 class TranscriptionLogger(FrameProcessor):
-    """A processor that logs transcribed text as soon as it's available."""
+    """
+    A frame processor that logs transcribed text as it becomes available.
+    
+    This processor intercepts TranscriptionFrame instances and prints
+    them to stdout, allowing real-time visibility into what the user
+    has spoken.
+    """
 
     async def process_frame(self, frame, direction):
+        """
+        Process a frame and log transcriptions.
+        
+        Args:
+            frame: The frame to process
+            direction: The direction of frame flow (input/output)
+        """
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TranscriptionFrame):
@@ -37,11 +98,31 @@ class TranscriptionLogger(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
-
 async def build_pipeline(
     connection: SmallWebRTCConnection,
     scenario: Scenario,
 ):
+    """
+    Build and configure a complete audio processing pipeline.
+    
+    Creates all necessary Pipecat components:
+    - SmallWebRTC transport for audio I/O
+    - STT service for speech recognition
+    - LLM service for conversational processing
+    - TTS service for voice synthesis
+    - Aggregators for managing conversation context
+    - VAD for voice activity detection
+    
+    Args:
+        connection: The SmallWebRTCConnection from the WebRTC offer
+        scenario: The conversation scenario configuration
+        
+    Returns:
+        tuple: (transport, worker, runner) for the pipeline
+        
+    The pipeline is structured as:
+        Input -> STT -> Logger -> User Aggregator -> LLM -> Assistant Aggregator -> TTS -> Output
+    """
     transport = SmallWebRTCTransport(
         webrtc_connection=connection,
         params=TransportParams(
@@ -83,11 +164,15 @@ async def build_pipeline(
 
     context = LLMContext()
 
+    # Create user turn strategies with default start/stop strategies
+    user_turn_strategies = UserTurnStrategies()
+
     user_aggregator, assistant_aggregator = (
         LLMContextAggregatorPair(
             context,
             user_params=LLMUserAggregatorParams(
                 vad_analyzer=SileroVADAnalyzer(),
+                user_turn_strategies=user_turn_strategies,
             ),
         )
     )
@@ -121,6 +206,12 @@ async def build_pipeline(
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
+        """
+        Event handler for when a WebRTC client connects.
+        
+        Sends an initial developer message to the LLM to trigger
+        the first response from the AI.
+        """
         logger.info("WebRTC client connected")
 
         context.add_message({

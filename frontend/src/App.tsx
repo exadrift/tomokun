@@ -1,3 +1,18 @@
+/**
+ * Tomokun Frontend - Main Application Component
+ *
+ * This component serves as the entry point for the React application.
+ * It manages the application state, including scenarios, audio devices,
+ * and the Pipecat conversation session.
+ *
+ * Features:
+ * - Scenario selection and loading
+ * - Audio device management
+ * - Pipecat session integration
+ * - Error display for various failure modes
+ *
+ * @returns The main application UI component
+ */
 
 import { useEffect, useState } from "react";
 

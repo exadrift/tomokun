@@ -1,4 +1,16 @@
 
+/**
+ * Tomokun Frontend - API Service Layer
+ *
+ * This module provides functions for communicating with the backend API.
+ * It handles session management, scenario retrieval, and API error handling.
+ *
+ * API Endpoints:
+ *   GET  /api/scenarios        - List all conversation scenarios
+ *   POST /api/sessions         - Create a new session
+ *   DELETE /api/sessions/{id}  - Terminate a session
+ */
+
 import type {
   Scenario,
   CreateSessionResponse,
@@ -6,6 +18,12 @@ import type {
 
 const API_BASE = "/api";
 
+/**
+ * Retrieve all available conversation scenarios.
+ *
+ * @returns Promise resolving to an array of Scenario objects
+ * @throws Error if the API request fails
+ */
 export async function getScenarios(): Promise<Scenario[]> {
   const response = await fetch(`${API_BASE}/scenarios`);
 
@@ -17,6 +35,13 @@ export async function getScenarios(): Promise<Scenario[]> {
   return data.scenarios;
 }
 
+/**
+ * Create a new conversation session.
+ *
+ * @param scenarioId - The ID of the scenario to use for this session
+ * @returns Promise resolving to session details including offer URL
+ * @throws Error if the API request fails
+ */
 export async function createSession(
   scenarioId: string,
 ): Promise<CreateSessionResponse> {
@@ -41,6 +66,13 @@ export async function createSession(
   return response.json();
 }
 
+/**
+ * Terminate a conversation session.
+ *
+ * @param sessionId - The unique session identifier
+ * @returns Promise resolving when the session is terminated
+ * @throws Error if the API request fails (except 404 which is silently ignored)
+ */
 export async function deleteSession(
   sessionId: string,
 ): Promise<void> {

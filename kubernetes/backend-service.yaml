@@ -1,0 +1,53 @@
+# Tomokun Backend Services
+#
+# Service definitions for the Tomokun backend deployments.
+
+---
+# Standard Backend Service (FastAPI)
+apiVersion: v1
+kind: Service
+metadata:
+  name: tomokun-backend
+  labels:
+    app: tomokun-backend
+spec:
+  selector:
+    app: tomokun-backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+      name: http
+  type: ClusterIP
+
+---
+# GPU Backend Service (llama.cpp)
+apiVersion: v1
+kind: Service
+metadata:
+  name: tomokun-backend-gpu
+  labels:
+    app: tomokun-backend
+    accelerator: amd-gpu
+spec:
+  selector:
+    app: tomokun-backend
+    accelerator: amd-gpu
+  ports:
+    - port: 8001
+      targetPort: 8001
+      name: http
+  type: ClusterIP
+
+---
+# ConfigMap for GPU backend configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tomokun-backend-gpu-config
+data:
+  # GPU backend configuration
+  # These values are used to configure the llama.cpp server
+  MODEL_PATH: "/models/ggml-model.bin"
+  HOST: "0.0.0.0"
+  PORT: "8001"
+  N_GPU_LAYERS: "999"

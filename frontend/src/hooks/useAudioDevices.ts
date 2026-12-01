@@ -1,4 +1,32 @@
 
+/**
+ * Tomokun Frontend - Audio Devices Hook
+ *
+ * A custom hook for managing audio device enumeration and selection.
+ * Handles device listing, permission requests, and device change events.
+ *
+ * Features:
+ * - Enumerates available audio input/output devices
+ * - Requests microphone permission when needed
+ * - Handles device change events dynamically
+ * - Provides error handling for device access failures
+ *
+ * @returns Object containing device lists, current selections, and control methods
+ *
+ * @example
+ * ```tsx
+ * const audio = useAudioDevices();
+ *
+ * // Access devices
+ * console.log(audio.microphones);
+ * console.log(audio.speakers);
+ *
+ * // Select devices
+ * audio.setMicrophoneId(deviceId);
+ * audio.setSpeakerId(deviceId);
+ * ```
+ */
+
 import { useCallback, useEffect, useState } from "react";
 import type { AudioDevice } from "../types";
 
@@ -13,6 +41,12 @@ export function useAudioDevices() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  /**
+   * Refresh the list of available audio devices.
+   *
+   * This method queries the browser's MediaDevice API to get the latest
+   * list of microphones and speakers.
+   */
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) {
       throw new Error("Audio device enumeration is not supported.");

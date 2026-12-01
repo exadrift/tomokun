@@ -1,4 +1,18 @@
 
+/**
+ * Tomokun Frontend - Session Controls Component
+ *
+ * A component for controlling session state (start/stop).
+ * Displays the current session status and provides action buttons.
+ *
+ * Status States:
+ *   - idle: Ready to start
+ *   - connecting: Establishing connection
+ *   - connected: Active conversation
+ *   - disconnecting: Terminating session
+ *   - error: Error occurred
+ */
+
 import type { SessionStatus } from "../types";
 
 interface Props {

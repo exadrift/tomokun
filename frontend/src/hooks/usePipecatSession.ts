@@ -1,3 +1,30 @@
+/**
+ * Tomokun Frontend - Pipecat Session Hook
+ *
+ * This custom hook manages the complete session lifecycle using the Pipecat
+ * client library. It handles session creation, WebRTC connection, and cleanup.
+ *
+ * Features:
+ * - Session creation via backend API
+ * - WebRTC connection management with SmallWebRTC transport
+ * - Device selection (microphone and speaker)
+ * - Error handling and recovery
+ *
+ * @example
+ * ```tsx
+ * const session = usePipecatSession();
+ *
+ * // Start a conversation
+ * await session.startSession({
+ *   scenarioId: 'english-tutor',
+ *   microphoneId: 'default',
+ *   speakerId: 'default'
+ * });
+ *
+ * // Stop the conversation
+ * await session.stopSession();
+ * ```
+ */
 
 import { useCallback, useRef, useState } from "react";
 
@@ -26,6 +53,23 @@ export function usePipecatSession() {
   const [status, setStatus] = useState<SessionStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Start a new conversation session.
+   *
+   * This method:
+   * 1. Creates a session on the backend
+   * 2. Sets up WebRTC transport
+   * 3. Initializes the Pipecat client
+   * 4. Connects to the session
+   * 5. Configures audio devices
+   *
+   * @param options - Session configuration
+   * @param options.scenarioId - The conversation scenario to use
+   * @param options.microphoneId - The microphone device ID
+   * @param options.speakerId - The speaker device ID
+   *
+   * @throws Error if session creation or connection fails
+   */
   const startSession = useCallback(
     async ({
       scenarioId,
@@ -148,6 +192,16 @@ export function usePipecatSession() {
     [],
   );
 
+  /**
+   * Stop and clean up the current session.
+   *
+   * This method:
+   * 1. Disconnects the Pipecat client
+   * 2. Deletes the session on the backend
+   * 3. Resets internal state
+   *
+   * @throws Error if disconnection fails (logged but not thrown)
+   */
   const stopSession = useCallback(async () => {
     const pcClient = clientRef.current;
     const sessionId = sessionIdRef.current;

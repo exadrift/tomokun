@@ -1,4 +1,20 @@
 
+/**
+ * Tomokun Frontend - Scenario Selector Component
+ *
+ * A dropdown component for selecting a conversation scenario.
+ * Displays all available scenarios and their descriptions.
+ *
+ * @example
+ * ```tsx
+ * <ScenarioSelector
+ *   scenarios={scenarios}
+ *   value={selectedScenarioId}
+ *   onChange={(id) => setSelectedScenarioId(id)}
+ * />
+ * ```
+ */
+
 import type { Scenario } from "../types";
 
 interface Props {

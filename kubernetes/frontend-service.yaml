@@ -1,0 +1,21 @@
+# Tomokun Frontend Service
+#
+# Service definition for exposing the React frontend.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: tomokun-frontend
+  labels:
+    app: tomokun-frontend
+spec:
+  selector:
+    app: tomokun-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      name: http
+    - port: 443
+      targetPort: 443
+      name: https
+  type: LoadBalancer
